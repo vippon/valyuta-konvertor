@@ -1,0 +1,393 @@
+<!doctype html>
+<html lang="uz">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Valyuta Konvertori — Offline</title>
+  <meta name="description" content="Oʻzbekcha oflayn valyuta konvertori — USD, EUR, RUB, UZS. Kurslarni qoʻlda tahrirlash mumkin.">
+  <link href="https://fonts.googleapis.com/css2?family=Rubik:wght@300;400;500;700&display=swap" rel="stylesheet">
+  <style>
+    :root{
+      --bg: #0f1720;
+      --card: #0b1220;
+      --muted: #9aa4b2;
+      --accent: #ff6b2d;
+      --glass: rgba(255,255,255,0.03);
+      --radius: 14px;
+      --maxw: 920px;
+    }
+    *{box-sizing:border-box}
+    html,body{height:100%}
+    body{
+      margin:0;
+      font-family: "Rubik", system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial;
+      background: linear-gradient(180deg, #071021 0%, var(--bg) 100%);
+      color: #e6eef6;
+      -webkit-font-smoothing:antialiased;
+      display:flex;
+      align-items:center;
+      justify-content:center;
+      padding:28px;
+    }
+
+    .wrap{
+      width:100%;
+      max-width:var(--maxw);
+      background: linear-gradient(180deg, rgba(255,255,255,0.02), rgba(255,255,255,0.01));
+      border-radius:20px;
+      padding:22px;
+      box-shadow: 0 10px 30px rgba(2,6,23,0.6);
+      border: 1px solid rgba(255,255,255,0.03);
+    }
+
+    header{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:18px}
+    .brand{display:flex;gap:12px;align-items:center}
+    .logo{
+      width:56px;height:56px;border-radius:12px;
+      background: linear-gradient(135deg,var(--accent), #ff9a6b);
+      display:flex;align-items:center;justify-content:center;font-weight:700;color:#111;font-size:18px;
+      box-shadow: 0 6px 18px rgba(255,107,45,0.12);
+    }
+    .title{line-height:1}
+    .title h1{margin:0;font-size:18px}
+    .title p{margin:0;font-size:13px;color:var(--muted)}
+
+    .controls{display:flex;gap:10px;align-items:center}
+    .small-btn{background:var(--glass);border:0;padding:8px 10px;border-radius:10px;color:var(--muted);font-weight:500}
+    .small-btn:active{transform:translateY(1px)}
+
+    .grid{display:grid;grid-template-columns:1fr 360px;gap:20px;align-items:start}
+    .card{background:linear-gradient(180deg, rgba(255,255,255,0.02), rgba(255,255,255,0.01));padding:18px;border-radius:var(--radius);border:1px solid rgba(255,255,255,0.02)}
+    
+    /* Left - converter */
+    .converter h2{margin:0 0 8px;font-size:20px}
+    .converter p{margin:0 0 14px;color:var(--muted);font-size:14px}
+    .row{display:flex;gap:12px;align-items:center;margin-bottom:12px}
+    input[type="number"], select, input[type="text"]{
+      width:100%;
+      padding:12px 14px;
+      border-radius:12px;
+      border:1px solid rgba(255,255,255,0.03);
+      background: rgba(255,255,255,0.02);
+      color: #e6eef6;
+      font-size:15px;
+    }
+    select{appearance:none;padding-right:34px}
+    .big{font-size:28px;font-weight:700;padding:18px 14px}
+    .result{
+      margin-top:12px;padding:14px;border-radius:12px;background:linear-gradient(180deg, rgba(0,0,0,0.25), rgba(0,0,0,0.18));
+      display:flex;justify-content:space-between;align-items:center;gap:12px;border:1px solid rgba(255,255,255,0.02)
+    }
+    .result .left{font-size:14px;color:var(--muted)}
+    .result .right{font-size:20px;font-weight:700;color:var(--accent)}
+
+    .actions{display:flex;gap:10px;margin-top:12px}
+    .btn-primary{background:var(--accent);color:#111;padding:12px 14px;border-radius:12px;border:0;font-weight:700}
+    .btn-ghost{background:transparent;border:1px solid rgba(255,255,255,0.04);padding:12px 14px;border-radius:12px;color:var(--muted)}
+
+    /* Right - rates & info */
+    .rates h3{margin:0 0 10px;font-size:16px}
+    .rate-item{display:flex;align-items:center;gap:10px;margin-bottom:10px}
+    .rate-item input{width:120px}
+    .info{margin-top:12px;color:var(--muted);font-size:13px;line-height:1.45}
+
+    footer{margin-top:16px;text-align:center;color:var(--muted);font-size:13px}
+
+    @media (max-width:900px){
+      .grid{grid-template-columns:1fr;gap:14px}
+      .rates .card{position:static}
+    }
+  </style>
+</head>
+<body>
+  <div class="wrap" role="application" aria-label="Valyuta konvertori">
+    <header>
+      <div class="brand">
+        <div class="logo" aria-hidden="true">VC</div>
+        <div class="title">
+          <h1>Valyuta Konvertori — Offline</h1>
+          <p>Tez hisoblash: USD, EUR, RUB ⇄ UZS</p>
+        </div>
+      </div>
+
+      <div class="controls" aria-hidden="true">
+        <button class="small-btn" id="resetBtn" title="Barchasini tiklash">Reset</button>
+        <button class="small-btn" id="copyBtn" title="Natijani clipboardga nusxalash">Copy</button>
+      </div>
+    </header>
+
+    <main class="grid" id="main">
+      <!-- LEFT -->
+      <section class="card converter" aria-labelledby="converterLabel">
+        <h2 id="converterLabel">Konvertatsiya</h2>
+        <p>Summani kiriting va valyuta tanlang. Kurslarni o'zingiz tahrirlashingiz mumkin o'ng tomondan.</p>
+
+        <div class="row">
+          <input type="number" id="amount" placeholder="Masalan: 100" aria-label="Summa" value="100" step="any" min="0">
+        </div>
+
+        <div class="row">
+          <label style="flex:1">
+            <div style="font-size:13px;color:var(--muted);margin-bottom:6px">From</div>
+            <select id="from" aria-label="Dan">
+              <option value="USD">USD — AQSh dollari</option>
+              <option value="EUR">EUR — Yevro</option>
+              <option value="RUB">RUB — Rossiya rubl</option>
+              <option value="UZS">UZS — O‘zbek so‘mi</option>
+            </select>
+          </label>
+
+          <label style="flex:1">
+            <div style="font-size:13px;color:var(--muted);margin-bottom:6px">To</div>
+            <select id="to" aria-label="Gacha">
+              <option value="UZS">UZS — O‘zbek so‘mi</option>
+              <option value="USD">USD — AQSh dollari</option>
+              <option value="EUR">EUR — Yevro</option>
+              <option value="RUB">RUB — Rossiya rubl</option>
+            </select>
+          </label>
+        </div>
+
+        <div class="result" role="status" aria-live="polite">
+          <div class="left">
+            <div id="summary">100 USD → UZS</div>
+            <div id="rateText" style="color:var(--muted);font-size:13px;margin-top:6px"></div>
+          </div>
+          <div class="right" id="output">—</div>
+        </div>
+
+        <div class="actions">
+          <button class="btn-primary" id="convertBtn">Hisobla</button>
+          <button class="btn-ghost" id="swapBtn" title="Valyutalarni almashtirish">Almashtir</button>
+        </div>
+
+        <div style="margin-top:14px;color:var(--muted);font-size:13px">
+          Eslatma: bu versiya oflayn ish uchun. Kurslarni o'zgartirish uchun o'ng tomondagi maydonlardan foydalaning.
+        </div>
+      </section>
+
+      <!-- RIGHT -->
+      <aside class="card rates" aria-labelledby="ratesLabel">
+        <h3 id="ratesLabel">Kurslar (1 birlik -> UZS)</h3>
+
+        <div class="rate-item">
+          <div style="flex:1">USD</div>
+          <input type="number" id="rateUSD" step="any" value="12800" aria-label="USD kursi">
+        </div>
+
+        <div class="rate-item">
+          <div style="flex:1">EUR</div>
+          <input type="number" id="rateEUR" step="any" value="14050" aria-label="EUR kursi">
+        </div>
+
+        <div class="rate-item">
+          <div style="flex:1">RUB (1 RUB)</div>
+          <input type="number" id="rateRUB" step="any" value="140" aria-label="RUB kursi">
+        </div>
+
+        <div style="height:10px"></div>
+
+        <div class="info">
+          <strong>Qanday ishlaydi:</strong>
+          <ul style="margin:8px 0 0 18px;padding:0;color:var(--muted)">
+            <li>Konvertatsiya: agar From = USD va To = UZS, formula: amount × rateUSD.</li>
+            <li>Aks holda, avval qiymatni UZS ga konvert qilamiz, so‘ng kerakli valyutaga bo‘lamiz.</li>
+          </ul>
+
+          <p style="margin-top:8px">Keyingi bosqichda kurslarni avtomatik olish (API) qo‘shamiz — hozircha qoʻlda tahrir bilan ishlaydi.</p>
+        </div>
+      </aside>
+    </main>
+
+    <footer>
+      <div style="margin-bottom:6px">Romacoder — Valyuta Konvertori • Offline demo</div>
+      <div style="color:var(--muted)">© Ishonchli demo — kodni o'zgartirish va rivojlantirish mumkin.</div>
+    </footer>
+  </div>
+
+  <script>
+    // Elementlar
+    const amountEl = document.getElementById('amount');
+    const fromEl = document.getElementById('from');
+    const toEl = document.getElementById('to');
+    const outputEl = document.getElementById('output');
+    const summaryEl = document.getElementById('summary');
+    const rateTextEl = document.getElementById('rateText');
+
+    const rateUSD = document.getElementById('rateUSD');
+    const rateEUR = document.getElementById('rateEUR');
+    const rateRUB = document.getElementById('rateRUB');
+
+    const convertBtn = document.getElementById('convertBtn');
+    const swapBtn = document.getElementById('swapBtn');
+    const resetBtn = document.getElementById('resetBtn');
+    const copyBtn = document.getElementById('copyBtn');
+
+    // Kurslarni object sifatida olish funksiyasi
+    function getRates() {
+      return {
+        USD: parseFloat(rateUSD.value) || 0,
+        EUR: parseFloat(rateEUR.value) || 0,
+        RUB: parseFloat(rateRUB.value) || 0,
+        UZS: 1
+      };
+    }
+
+    // Asosiy convert funksiyasi
+    function convert() {
+      const amount = parseFloat(amountEl.value);
+      if (!isFinite(amount)) {
+        outputEl.textContent = 'Noto‘g‘ri summa';
+        return;
+      }
+
+      const from = fromEl.value;
+      const to = toEl.value;
+      const rates = getRates();
+
+      // Agar to yoki from kurs nol bo'lsa xatolik
+      if ((from !== 'UZS' && rates[from] === 0) || (to !== 'UZS' && rates[to] === 0)) {
+        outputEl.textContent = 'Kursni toʻgʻri kiriting';
+        return;
+      }
+
+      // Agar bir xil valyuta
+      if (from === to) {
+        outputEl.textContent = formatNumber(amount) + ' ' + to;
+        summaryEl.textContent = `${amount} ${from} → ${to}`;
+        rateTextEl.textContent = '1 ' + from + ' = ' + (from === 'UZS' ? '1 UZS' : formatNumber(rates[from]) + ' UZS');
+        return;
+      }
+
+      // Konvertatsiya: avval UZS ga o'tkazamiz, so'ng maqsadga
+      // amount_in_uzs = amount * rate(from) [agar from !== UZS], aks holda amount
+      let amountInUZS;
+      if (from === 'UZS') {
+        amountInUZS = amount;
+      } else {
+        amountInUZS = amount * rates[from];
+      }
+
+      // natija
+      let result;
+      if (to === 'UZS') {
+        result = amountInUZS;
+      } else {
+        result = amountInUZS / rates[to];
+      }
+
+      // Yangilash
+      outputEl.textContent = formatNumber(result) + ' ' + to;
+      summaryEl.textContent = `${amount} ${from} → ${to}`;
+      rateTextEl.textContent = `1 ${from} = ${from === 'UZS' ? '1 UZS' : formatNumber(rates[from]) + ' UZS'} · 1 ${to} = ${to === 'UZS' ? '1 UZS' : formatNumber(rates[to]) + ' UZS'}`;
+    }
+
+    // Formatlash (kengaytirilgan)
+    function formatNumber(n) {
+      // raqamni butun qism 3 xonali guruhlash bilan chiqarish
+      const abs = Math.abs(n);
+      if (abs >= 1000) {
+        return n.toLocaleString(undefined, {maximumFractionDigits: 2});
+      }
+      // kichik qiymatlar uchun 2dan keyin kesish
+      return Number.isInteger(n) ? String(n) : n.toFixed(2);
+    }
+
+    // Swap funktsiyasi
+    swapBtn.addEventListener('click', () => {
+      const fromVal = fromEl.value;
+      const toVal = toEl.value;
+      fromEl.value = toVal;
+      toEl.value = fromVal;
+      convert();
+    });
+
+    // Convert tugmasi va inputlar eventlari
+    convertBtn.addEventListener('click', convert);
+    amountEl.addEventListener('input', debounce(convert, 250));
+    fromEl.addEventListener('change', convert);
+    toEl.addEventListener('change', convert);
+    rateUSD.addEventListener('input', debounce(convert, 300));
+    rateEUR.addEventListener('input', debounce(convert, 300));
+    rateRUB.addEventListener('input', debounce(convert, 300));
+
+    // Reset funksiyasi
+    resetBtn.addEventListener('click', () => {
+      amountEl.value = '100';
+      fromEl.value = 'USD';
+      toEl.value = 'UZS';
+      rateUSD.value = '12800';
+      rateEUR.value = '14050';
+      rateRUB.value = '140';
+      convert();
+    });
+
+    // Copy natija
+    copyBtn.addEventListener('click', async () => {
+      try {
+        const txt = summaryEl.textContent + ' = ' + outputEl.textContent;
+        await navigator.clipboard.writeText(txt);
+        copyBtn.textContent = 'Copied ✓';
+        setTimeout(()=> copyBtn.textContent = 'Copy', 1200);
+      } catch (e) {
+        copyBtn.textContent = 'Copy';
+        alert('Clipboardga nusxalash mumkin bo‘lmadi.');
+      }
+    });
+
+    // Debounce yordamchi
+    function debounce(fn, ms){ let t; return (...a)=>{ clearTimeout(t); t = setTimeout(()=> fn(...a), ms); }; }
+
+    // Avvalgi holatni yuklab olish (localStorage)
+    function saveState() {
+      try {
+        const state = {
+          amount: amountEl.value,
+          from: fromEl.value,
+          to: toEl.value,
+          rateUSD: rateUSD.value,
+          rateEUR: rateEUR.value,
+          rateRUB: rateRUB.value
+        };
+        localStorage.setItem('vc_state', JSON.stringify(state));
+      } catch(e){}
+    }
+    function loadState() {
+      try {
+        const s = JSON.parse(localStorage.getItem('vc_state') || '{}');
+        if (s.amount) amountEl.value = s.amount;
+        if (s.from) fromEl.value = s.from;
+        if (s.to) toEl.value = s.to;
+        if (s.rateUSD) rateUSD.value = s.rateUSD;
+        if (s.rateEUR) rateEUR.value = s.rateEUR;
+        if (s.rateRUB) rateRUB.value = s.rateRUB;
+      } catch(e){}
+    }
+
+    // Har bir kurs yoki input o'zgarganda saqlash
+    [amountEl, fromEl, toEl, rateUSD, rateEUR, rateRUB].forEach(el => {
+      el.addEventListener('input', debounce(saveState, 500));
+      el.addEventListener('change', saveState);
+    });
+
+    // Dastlabki yuklash
+    loadState();
+    convert();
+
+    // Accessibility: keyboard Enter bilan hisoblash
+    amountEl.addEventListener('keydown', (e)=> { if (e.key === 'Enter') convert(); });
+
+    // Endi foydalanish uchun: agar keyinchalik API qo'shish kerak bo'lsa, quyidagi izohni ishlating:
+    // 1) fetch('SOME_EXCHANGE_API') -> yangilangan kurslarni rateUSD.value ... ga o'rnatish
+    // 2) so'ng convert() chaqirish
+    //
+    // Masalan:
+    // fetch('https://api.exchangerate.host/latest?base=USD&symbols=UZS,EUR,RUB')
+    //  .then(r=>r.json()).then(data=>{
+    //     rateUSD.value = data.rates.UZS;
+    //     // va h.k.
+    //     convert();
+    //  })
+  </script>
+</body>
+</html>
